@@ -1,0 +1,25 @@
+name: Check BMS page
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read Sai Ranga page and report
+        env:
+          TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          URL="https://in.bookmyshow.com/cinemas/hyderabad/sai-ranga-70mm-4k-dolby-71-a-c-miyapur/buytickets/SRCM/20261220"
+          touch page.html
+          CODE=$(curl -sS -L -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36" -o page.html -w "%{http_code}" "$URL") || true
+          SIZE=$(wc -c < page.html)
+          if grep -qi "sai ranga" page.html; then VENUE="YES"; else VENUE="no"; fi
+          if grep -qi "doomsday" page.html; then DOOM="YES"; else DOOM="no"; fi
+          MSG="BMS test: status=${CODE}, size=${SIZE} bytes, theatre found=${VENUE}, Doomsday found=${DOOM}"
+          echo "$MSG"
+          curl -sS --fail -X POST "https://api.telegram.org/bot${TOKEN}/sendMessage" \
+            -d chat_id="${CHAT_ID}" \
+            --data-urlencode text="$MSG"
